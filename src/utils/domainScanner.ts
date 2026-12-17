@@ -15,12 +15,14 @@ export interface DomainScanReport {
   checks: DomainCheckItem[];
 }
 
-  const url = 'https://' + 'cloudflare-dns.com' + '/dns-query?name=' + encodeURIComponent(name) + '&type=' + encodeURIComponent(type);
-  const url = `https://cloudflare-dns.com{encodeURIComponent(name)}&type=${encodeURIComponent(type)}`;
+const DOH_BASE = 'https://' + 'cloudflare-dns.com' + '/dns-query';
+
+async function queryDoh(name: string, type: string): Promise<any> {
+  const url = DOH_BASE + '?name=' + encodeURIComponent(name) + '&type=' + encodeURIComponent(type);
   const res = await fetch(url, {
     headers: { Accept: 'application/dns-json' },
   });
-  if (!res.ok) throw new Error(`DNS query failed (${res.status})`);
+  if (!res.ok) throw new Error('DNS query failed (' + res.status + ')');
   return res.json();
 }
 
@@ -42,7 +44,7 @@ export async function runLiveDomainScan(rawInput: string): Promise<DomainScanRep
   const [aRes, txtRes, dmarcRes, caaRes] = await Promise.all([
     queryDoh(domain, 'A'),
     queryDoh(domain, 'TXT'),
-    queryDoh(`_dmarc.${domain}`, 'TXT'),
+    queryDoh('_dmarc.' + domain, 'TXT'),
     queryDoh(domain, 'CAA'),
   ]);
 
@@ -63,7 +65,7 @@ export async function runLiveDomainScan(rawInput: string): Promise<DomainScanRep
       category: 'DNS & TLS Trust',
       passed: aAnswers.length > 0,
       grade: aAnswers.length > 0 ? 'Pass' : 'Fail',
-      detail: aAnswers.length > 0 ? `Resolved ${aAnswers.length} public DNS A record(s).` : 'No public A records found for this domain.',
+      detail: aAnswers.length > 0 ? 'Resolved ' + aAnswers.length + ' public DNS A record(s).' : 'No public A records found for this domain.',
       mappedControlIds: ['CIS-1.1', 'ISO-A.5.9', 'NIST-ID.AM-01'],
     },
     {
@@ -84,7 +86,7 @@ export async function runLiveDomainScan(rawInput: string): Promise<DomainScanRep
       passed: caaAnswers.length > 0,
       grade: caaAnswers.length > 0 ? 'Pass' : 'Warn',
       detail: caaAnswers.length > 0
-        ? `CAA policy restricts TLS issuance (${caaAnswers.length} rule(s)).`
+        ? 'CAA policy restricts TLS issuance (' + caaAnswers.length + ' rule(s)).'
         : 'No CAA record found—any public CA can issue certificates for this domain.',
       mappedControlIds: ['ASVS-V9.1.1', 'CIS-3.10', 'ISO-A.8.24', 'NIST-PR.DS-02'],
     },
@@ -94,7 +96,7 @@ export async function runLiveDomainScan(rawInput: string): Promise<DomainScanRep
       category: 'Email Security',
       passed: Boolean(spfRecord),
       grade: spfRecord ? 'Pass' : 'Fail',
-      detail: spfRecord ? `SPF record published: ${spfRecord.slice(0, 75)}` : 'Missing SPF TXT record—attackers can spoof emails from your domain.',
+      detail: spfRecord ? 'SPF record published: ' + spfRecord.slice(0, 75) : 'Missing SPF TXT record—attackers can spoof emails from your domain.',
       mappedControlIds: ['UKCE-FW-01', 'CIS-4.1', 'ISO-A.8.9'],
     },
     {
@@ -104,7 +106,7 @@ export async function runLiveDomainScan(rawInput: string): Promise<DomainScanRep
       passed: Boolean(dmarcRecord),
       grade: dmarcEnforced ? 'Pass' : dmarcRecord ? 'Warn' : 'Fail',
       detail: dmarcEnforced
-        ? `Enforced DMARC policy active (${dmarcRecord!.slice(0, 65)}).`
+        ? 'Enforced DMARC policy active (' + dmarcRecord!.slice(0, 65) + ').'
         : dmarcRecord
         ? 'DMARC record exists in monitoring mode (p=none); upgrade to p=quarantine or p=reject.'
         : 'No _dmarc TXT record found—high phishing impersonation risk.',
