@@ -8,6 +8,7 @@ import { ControlMatrix } from './components/ControlMatrix';
 import { MetadataModal } from './components/MetadataModal';
 import { QuickStartModal } from './components/QuickStartModal';
 import { DomainScannerModal } from './components/DomainScannerModal';
+import { RiskRoiModal } from './components/RiskRoiModal';
 import { DomainScanReport } from './utils/domainScanner';
 import { PrintReportView } from './components/PrintReportView';
 
@@ -32,7 +33,7 @@ export function App() {
 
   const [selectedTier, setSelectedTier] = useState<string>('All');
   const [isMetadataOpen, setIsMetadataOpen] = useState(false);
-  const [isGuideOpen, setIsGuideOpen] = useState(false); const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false); const [isScannerOpen, setIsScannerOpen] = useState(false); const [isRoiOpen, setIsRoiOpen] = useState(false);
   const [highlightedControlId, setHighlightedControlId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -134,7 +135,7 @@ export function App() {
         onCreateWorkspace={handleCreateWorkspace}
         onDeleteWorkspace={handleDeleteWorkspace}
         onOpenMetadata={() => setIsMetadataOpen(true)}
-        onOpenGuide={() => setIsGuideOpen(true)} onOpenScanner={() => setIsScannerOpen(true)}
+        onOpenGuide={() => setIsGuideOpen(true)} onOpenScanner={() => setIsScannerOpen(true)} onOpenRoi={() => setIsRoiOpen(true)}
         onCopySummary={handleCopySummary}
         onExportJson={exportJson}
         onImportJson={handleImportJson}
@@ -183,7 +184,7 @@ export function App() {
         />
       </main>
 
-      <DomainScannerModal isOpen={isScannerOpen} onClose={() => setIsScannerOpen(false)} onApplyFindings={handleApplyScanFindings} /><QuickStartModal isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} />
+      <RiskRoiModal isOpen={isRoiOpen} onClose={() => setIsRoiOpen(false)} summary={scoringSummary} frameworkName={activeFramework.name} organizationName={state.metadata.organizationName} /><DomainScannerModal isOpen={isScannerOpen} onClose={() => setIsScannerOpen(false)} onApplyFindings={handleApplyScanFindings} /><QuickStartModal isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} />
       <MetadataModal
         isOpen={isMetadataOpen}
         metadata={state.metadata}

@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import {
   ShieldCheck, GitCompareArrows, Download, Upload, FileSpreadsheet,
   Printer, Building2, Sparkles, RotateCcw, HelpCircle, Share2, Heart,
-  FolderPlus, Copy, Trash2, Globe,
+  FolderPlus, Copy, Trash2, Globe, Calculator,
 } from 'lucide-react';
 import { FRAMEWORK_LIST } from '../data/frameworks';
 import { AuditMetadata, FrameworkId } from '../types/framework';
@@ -20,7 +20,7 @@ interface HeaderBarProps {
   onCreateWorkspace: (clone: boolean) => void;
   onDeleteWorkspace: () => void;
   onOpenMetadata: () => void;
-  onOpenGuide: () => void; onOpenScanner: () => void;
+  onOpenGuide: () => void; onOpenScanner: () => void; onOpenRoi: () => void;
   onCopySummary: () => void;
   onExportJson: () => void;
   onImportJson: (file: File) => void;
@@ -34,7 +34,7 @@ const KOFI_URL = 'https://' + 'ko-fi.com' + '/securscore';
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   selectedFramework, onSelectFramework, crossWalkEnabled, onToggleCrossWalk,
   metadata, workspaces, activeWorkspaceId, onSelectWorkspace, onCreateWorkspace,
-  onDeleteWorkspace, onOpenMetadata, onOpenGuide, onOpenScanner, onCopySummary,
+  onDeleteWorkspace, onOpenMetadata, onOpenGuide, onOpenScanner, onOpenRoi, onCopySummary,
   onExportJson, onImportJson, onExportCsv, onLoadDemo, onReset,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
