@@ -7,7 +7,9 @@ import {
 } from '../types/framework';
 import { FRAMEWORKS } from '../data/frameworks';
 
-const STORAGE_KEY = 'securscore_audit_state_v1';
+const LEGACY_STORAGE_KEY = 'securscore_audit_state_v1';
+const MULTI_STORAGE_KEY = 'securscore_workspaces_v2';
+
 const VALID_STATUSES: Set<ControlStatus> = new Set([
   'unanswered',
   'implemented',
@@ -23,19 +25,31 @@ export interface PersistedAuditState {
   assessments: Record<string, ControlAssessment>;
 }
 
-const DEFAULT_METADATA: AuditMetadata = {
-  organizationName: 'Your Organization',
+export interface WorkspaceRecord {
+  id: string;
+  label: string;
+  updatedAt: string;
+  data: PersistedAuditState;
+}
+
+interface MultiWorkspaceStore {
+  activeId: string;
+  workspaces: WorkspaceRecord[];
+}
+
+const createDefaultMetadata = (orgName = 'Your Organization'): AuditMetadata => ({
+  organizationName: orgName,
   systemName: 'Core Customer Platform & APIs',
   assessorName: 'Security Architecture Team',
   targetDate: new Date().toISOString().split('T')[0],
-};
+});
 
-const DEFAULT_STATE: PersistedAuditState = {
+const createDefaultAuditState = (orgName = 'Your Organization'): PersistedAuditState => ({
   selectedFramework: 'nist-csf',
   crossWalkEnabled: true,
-  metadata: DEFAULT_METADATA,
+  metadata: createDefaultMetadata(orgName),
   assessments: {},
-};
+});
 
 export const SYMMETRIC_CROSS_MAPPINGS: Record<string, string[]> = (() => {
   const graph = new Map<string, Set<string>>();
@@ -43,7 +57,8 @@ export const SYMMETRIC_CROSS_MAPPINGS: Record<string, string[]> = (() => {
 
   for (const ctrl of allControls) {
     if (!graph.has(ctrl.id)) graph.set(ctrl.id, new Set());
-    for (const targetId of ctrl.crossMappings) { if (!allControls.some(c => c.id === targetId)) continue;
+    for (const targetId of ctrl.crossMappings) {
+      if (!allControls.some((c) => c.id === targetId)) continue;
       if (!graph.has(targetId)) graph.set(targetId, new Set());
       graph.get(ctrl.id)!.add(targetId);
       graph.get(targetId)!.add(ctrl.id);
@@ -64,52 +79,168 @@ export function sanitizeCsvCell(value: string | number): string {
 }
 
 export function useAuditStore() {
-  const [state, setState] = useState<PersistedAuditState>(() => {
+  const [store, setStore] = useState<MultiWorkspaceStore>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
+      const savedMulti = localStorage.getItem(MULTI_STORAGE_KEY);
+      if (savedMulti) {
+        const parsed = JSON.parse(savedMulti) as MultiWorkspaceStore;
+        if (parsed && Array.isArray(parsed.workspaces) && parsed.workspaces.length > 0) {
+          return parsed;
+        }
+      }
+
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const legacy = JSON.parse(legacyRaw);
+        const migratedData: PersistedAuditState = {
+          ...createDefaultAuditState(),
+          ...legacy,
+          metadata: { ...createDefaultMetadata(), ...(legacy.metadata || {}) },
+        };
         return {
-          ...DEFAULT_STATE,
-          ...parsed,
-          metadata: { ...DEFAULT_METADATA, ...(parsed.metadata || {}) },
+          activeId: 'ws-default',
+          workspaces: [
+            {
+              id: 'ws-default',
+              label: migratedData.metadata.organizationName || 'Primary Workspace',
+              updatedAt: new Date().toISOString(),
+              data: migratedData,
+            },
+          ],
         };
       }
     } catch (err) {
-      console.error('Failed to load audit state from localStorage:', err);
+      console.error('Failed to load workspaces from localStorage:', err);
     }
-    return DEFAULT_STATE;
+
+    return {
+      activeId: 'ws-default',
+      workspaces: [
+        {
+          id: 'ws-default',
+          label: 'Primary Workspace',
+          updatedAt: new Date().toISOString(),
+          data: createDefaultAuditState('Your Organization'),
+        },
+      ],
+    };
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(MULTI_STORAGE_KEY, JSON.stringify(store));
     } catch (err) {
-      console.error('Failed to persist audit state:', err);
+      console.error('Failed to persist workspaces:', err);
     }
-  }, [state]);
+  }, [store]);
 
-  const setSelectedFramework = useCallback((frameworkId: FrameworkId) => {
-    setState((prev) => ({ ...prev, selectedFramework: frameworkId }));
+  const activeWorkspace =
+    store.workspaces.find((w) => w.id === store.activeId) || store.workspaces[0];
+  const state = activeWorkspace.data;
+
+  const updateActiveWorkspace = useCallback(
+    (updater: (prev: PersistedAuditState) => PersistedAuditState) => {
+      setStore((prevStore) => {
+        const now = new Date().toISOString();
+        return {
+          ...prevStore,
+          workspaces: prevStore.workspaces.map((ws) => {
+            if (ws.id !== prevStore.activeId) return ws;
+            const nextData = updater(ws.data);
+            return {
+              ...ws,
+              label: nextData.metadata.organizationName.trim() || ws.label,
+              updatedAt: now,
+              data: nextData,
+            };
+          }),
+        };
+      });
+    },
+    []
+  );
+
+  const selectWorkspace = useCallback((workspaceId: string) => {
+    setStore((prev) => ({ ...prev, activeId: workspaceId }));
   }, []);
 
-  const setCrossWalkEnabled = useCallback((enabled: boolean) => {
-    setState((prev) => ({ ...prev, crossWalkEnabled: enabled }));
+  const createWorkspace = useCallback((name: string, cloneCurrent = false) => {
+    const cleanName = name.trim() || `Client Audit ${Date.now().toString().slice(-4)}`;
+    const newId = `ws-${Date.now()}`;
+    const now = new Date().toISOString();
+
+    setStore((prev) => {
+      const current = prev.workspaces.find((w) => w.id === prev.activeId) || prev.workspaces[0];
+      const baseData: PersistedAuditState = cloneCurrent
+        ? {
+            ...current.data,
+            metadata: {
+              ...current.data.metadata,
+              organizationName: cleanName,
+              targetDate: now.split('T')[0],
+            },
+            assessments: JSON.parse(JSON.stringify(current.data.assessments)),
+          }
+        : createDefaultAuditState(cleanName);
+
+      return {
+        activeId: newId,
+        workspaces: [
+          ...prev.workspaces,
+          {
+            id: newId,
+            label: cleanName,
+            updatedAt: now,
+            data: baseData,
+          },
+        ],
+      };
+    });
   }, []);
 
-  const updateMetadata = useCallback((partial: Partial<AuditMetadata>) => {
-    setState((prev) => ({
-      ...prev,
-      metadata: { ...prev.metadata, ...partial },
-    }));
+  const deleteWorkspace = useCallback((workspaceId: string) => {
+    setStore((prev) => {
+      if (prev.workspaces.length <= 1) return prev;
+      const remaining = prev.workspaces.filter((w) => w.id !== workspaceId);
+      const nextActiveId =
+        prev.activeId === workspaceId ? remaining[0].id : prev.activeId;
+      return {
+        activeId: nextActiveId,
+        workspaces: remaining,
+      };
+    });
   }, []);
+
+  const setSelectedFramework = useCallback(
+    (frameworkId: FrameworkId) => {
+      updateActiveWorkspace((prev) => ({ ...prev, selectedFramework: frameworkId }));
+    },
+    [updateActiveWorkspace]
+  );
+
+  const setCrossWalkEnabled = useCallback(
+    (enabled: boolean) => {
+      updateActiveWorkspace((prev) => ({ ...prev, crossWalkEnabled: enabled }));
+    },
+    [updateActiveWorkspace]
+  );
+
+  const updateMetadata = useCallback(
+    (partial: Partial<AuditMetadata>) => {
+      updateActiveWorkspace((prev) => ({
+        ...prev,
+        metadata: { ...prev.metadata, ...partial },
+      }));
+    },
+    [updateActiveWorkspace]
+  );
 
   const updateControl = useCallback(
     (
       controlId: string,
       updates: Partial<Omit<ControlAssessment, 'updatedAt'>>
     ) => {
-      setState((prev) => {
+      updateActiveWorkspace((prev) => {
         const now = new Date().toISOString();
         const existing: ControlAssessment = prev.assessments[controlId] || {
           status: 'unanswered',
@@ -159,7 +290,7 @@ export function useAuditStore() {
         };
       });
     },
-    []
+    [updateActiveWorkspace]
   );
 
   const loadSampleDemo = useCallback(() => {
@@ -241,23 +372,23 @@ export function useAuditStore() {
       }
     }
 
-    setState((prev) => ({
+    updateActiveWorkspace((prev) => ({
       ...prev,
       assessments: expanded,
     }));
-  }, []);
+  }, [updateActiveWorkspace]);
 
   const resetAudit = useCallback(() => {
-    setState((prev) => ({
+    updateActiveWorkspace((prev) => ({
       ...prev,
       assessments: {},
     }));
-  }, []);
+  }, [updateActiveWorkspace]);
 
   const exportJson = useCallback(() => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      appVersion: '1.0.0',
+      appVersion: '6.0.0',
       ...state,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -271,70 +402,73 @@ export function useAuditStore() {
     URL.revokeObjectURL(url);
   }, [state]);
 
-  const importJson = useCallback((file: File): Promise<void> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(String(e.target?.result || '{}'));
-          if (
-            !parsed ||
-            typeof parsed.assessments !== 'object' ||
-            Array.isArray(parsed.assessments)
-          ) {
-            throw new Error('Invalid SecurScore JSON format.');
-          }
-
-          const sanitizedAssessments: Record<string, ControlAssessment> = {};
-          for (const [key, val] of Object.entries(parsed.assessments)) {
-            if (key === '__proto__' || key === 'constructor') continue;
-            const rec = val as Partial<ControlAssessment>;
-            if (rec && rec.status && VALID_STATUSES.has(rec.status)) {
-              sanitizedAssessments[key] = {
-                status: rec.status,
-                notes: String(rec.notes ?? '').slice(0, 5000),
-                owner: String(rec.owner ?? '').slice(0, 200),
-                dueDate: String(rec.dueDate ?? '').slice(0, 32),
-                updatedAt: String(rec.updatedAt ?? new Date().toISOString()),
-              };
+  const importJson = useCallback(
+    (file: File): Promise<void> => {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(String(e.target?.result || '{}'));
+            if (
+              !parsed ||
+              typeof parsed.assessments !== 'object' ||
+              Array.isArray(parsed.assessments)
+            ) {
+              throw new Error('Invalid SecurScore JSON format.');
             }
-          }
 
-          setState((prev) => ({
-            selectedFramework:
-              parsed.selectedFramework &&
-              FRAMEWORKS[parsed.selectedFramework as FrameworkId]
-                ? parsed.selectedFramework
-                : prev.selectedFramework,
-            crossWalkEnabled:
-              typeof parsed.crossWalkEnabled === 'boolean'
-                ? parsed.crossWalkEnabled
-                : prev.crossWalkEnabled,
-            metadata: {
-              organizationName: String(
-                parsed.metadata?.organizationName ?? prev.metadata.organizationName
-              ).slice(0, 200),
-              systemName: String(
-                parsed.metadata?.systemName ?? prev.metadata.systemName
-              ).slice(0, 200),
-              assessorName: String(
-                parsed.metadata?.assessorName ?? prev.metadata.assessorName
-              ).slice(0, 200),
-              targetDate: String(
-                parsed.metadata?.targetDate ?? prev.metadata.targetDate
-              ).slice(0, 32),
-            },
-            assessments: sanitizedAssessments,
-          }));
-          resolve();
-        } catch (err) {
-          reject(err);
-        }
-      };
-      reader.onerror = () => reject(new Error('Failed to read file.'));
-      reader.readAsText(file);
-    });
-  }, []);
+            const sanitizedAssessments: Record<string, ControlAssessment> = {};
+            for (const [key, val] of Object.entries(parsed.assessments)) {
+              if (key === '__proto__' || key === 'constructor') continue;
+              const rec = val as Partial<ControlAssessment>;
+              if (rec && rec.status && VALID_STATUSES.has(rec.status)) {
+                sanitizedAssessments[key] = {
+                  status: rec.status,
+                  notes: String(rec.notes ?? '').slice(0, 5000),
+                  owner: String(rec.owner ?? '').slice(0, 200),
+                  dueDate: String(rec.dueDate ?? '').slice(0, 32),
+                  updatedAt: String(rec.updatedAt ?? new Date().toISOString()),
+                };
+              }
+            }
+
+            updateActiveWorkspace((prev) => ({
+              selectedFramework:
+                parsed.selectedFramework &&
+                FRAMEWORKS[parsed.selectedFramework as FrameworkId]
+                  ? parsed.selectedFramework
+                  : prev.selectedFramework,
+              crossWalkEnabled:
+                typeof parsed.crossWalkEnabled === 'boolean'
+                  ? parsed.crossWalkEnabled
+                  : prev.crossWalkEnabled,
+              metadata: {
+                organizationName: String(
+                  parsed.metadata?.organizationName ?? prev.metadata.organizationName
+                ).slice(0, 200),
+                systemName: String(
+                  parsed.metadata?.systemName ?? prev.metadata.systemName
+                ).slice(0, 200),
+                assessorName: String(
+                  parsed.metadata?.assessorName ?? prev.metadata.assessorName
+                ).slice(0, 200),
+                targetDate: String(
+                  parsed.metadata?.targetDate ?? prev.metadata.targetDate
+                ).slice(0, 32),
+              },
+              assessments: sanitizedAssessments,
+            }));
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        };
+        reader.onerror = () => reject(new Error('Failed to read file.'));
+        reader.readAsText(file);
+      });
+    },
+    [updateActiveWorkspace]
+  );
 
   const exportCsv = useCallback(() => {
     const fw = FRAMEWORKS[state.selectedFramework];
@@ -385,6 +519,11 @@ export function useAuditStore() {
 
   return {
     state,
+    workspaces: store.workspaces,
+    activeWorkspaceId: activeWorkspace.id,
+    selectWorkspace,
+    createWorkspace,
+    deleteWorkspace,
     setSelectedFramework,
     setCrossWalkEnabled,
     updateMetadata,
@@ -396,5 +535,3 @@ export function useAuditStore() {
     exportCsv,
   };
 }
-
-

@@ -11,22 +11,38 @@ import { PrintReportView } from './components/PrintReportView';
 
 export function App() {
   const {
-    state, setSelectedFramework, setCrossWalkEnabled, updateMetadata,
-    updateControl, loadSampleDemo, resetAudit, exportJson, importJson, exportCsv,
+    state,
+    workspaces,
+    activeWorkspaceId,
+    selectWorkspace,
+    createWorkspace,
+    deleteWorkspace,
+    setSelectedFramework,
+    setCrossWalkEnabled,
+    updateMetadata,
+    updateControl,
+    loadSampleDemo,
+    resetAudit,
+    exportJson,
+    importJson,
+    exportCsv,
   } = useAuditStore();
 
   const [selectedTier, setSelectedTier] = useState<string>('All');
-  const [isMetadataOpen, setIsMetadataOpen] = useState(false); const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [isMetadataOpen, setIsMetadataOpen] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [highlightedControlId, setHighlightedControlId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const activeFramework = FRAMEWORKS[state.selectedFramework];
 
-  useEffect(() => { document.title = ` Security Posture & Compliance Checklist | SecurScore`; }, [activeFramework]);
+  useEffect(() => {
+    document.title = activeFramework.name + ' Security Posture & Compliance Checklist | SecurScore';
+  }, [activeFramework]);
 
   useEffect(() => {
     setSelectedTier('All');
-  }, [state.selectedFramework]);
+  }, [state.selectedFramework, activeWorkspaceId]);
 
   const scopedControls = useMemo(() => {
     if (selectedTier === 'All') return activeFramework.controls;
@@ -44,14 +60,42 @@ export function App() {
   };
 
   const handleCopySummary = async () => {
-    const text = "SecurScore Posture Report (" + activeFramework.name + " - " + selectedTier + " Scope)\nOrganization: " + state.metadata.organizationName + "\nOverall Score: " + scoringSummary.overallScore + "% (Grade " + scoringSummary.grade + " - " + scoringSummary.maturityLabel + ")\nControls Implemented: " + scoringSummary.implementedCount + "/" + scoringSummary.applicableControls + " | High/Critical Gaps: " + scoringSummary.criticalGapsCount + "\nAssessed via https://securscore.netlify.app/";
-    try { await navigator.clipboard.writeText(text); showToast('Posture summary copied to clipboard!'); } catch { showToast('Could not copy summary.'); }
+    const text =
+      'SecurScore Posture Report (' + activeFramework.name + ' - ' + selectedTier + ' Scope)\n' +
+      'Organization: ' + state.metadata.organizationName + '\n' +
+      'Overall Score: ' + scoringSummary.overallScore + '% (Grade ' + scoringSummary.grade + ' - ' + scoringSummary.maturityLabel + ')\n' +
+      'Controls Implemented: ' + scoringSummary.implementedCount + '/' + scoringSummary.applicableControls + ' | High/Critical Gaps: ' + scoringSummary.criticalGapsCount + '\n' +
+      'Assessed via https://securscore.netlify.app/';
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Posture summary copied to clipboard!');
+    } catch {
+      showToast('Could not copy summary.');
+    }
+  };
+
+  const handleCreateWorkspace = (clone: boolean) => {
+    const label = window.prompt(
+      clone ? 'Enter name for cloned client/system workspace:' : 'Enter new client or system workspace name:',
+      clone ? state.metadata.organizationName + ' (Copy)' : 'New Client Audit'
+    );
+    if (label !== null && label.trim()) {
+      createWorkspace(label.trim(), clone);
+      showToast(clone ? 'Workspace cloned.' : 'Created new workspace: ' + label.trim());
+    }
+  };
+
+  const handleDeleteWorkspace = () => {
+    if (window.confirm('Delete workspace "' + state.metadata.organizationName + '"? This cannot be undone.')) {
+      deleteWorkspace();
+      showToast('Workspace deleted.');
+    }
   };
 
   const handleImportJson = async (file: File) => {
     try {
       await importJson(file);
-      showToast('Assessment JSON imported successfully.');
+      showToast('Assessment JSON imported into current workspace.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to import JSON file.');
     }
@@ -59,7 +103,7 @@ export function App() {
 
   const handleJumpToControl = (controlId: string) => {
     setHighlightedControlId(controlId);
-    const el = document.getElementById(`control-${controlId}`);
+    const el = document.getElementById('control-' + controlId);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(() => setHighlightedControlId(null), 3000);
   };
@@ -72,18 +116,25 @@ export function App() {
         crossWalkEnabled={state.crossWalkEnabled}
         onToggleCrossWalk={setCrossWalkEnabled}
         metadata={state.metadata}
-        onOpenMetadata={() => setIsMetadataOpen(true)} onOpenGuide={() => setIsGuideOpen(true)} onCopySummary={handleCopySummary}
+        workspaces={workspaces}
+        activeWorkspaceId={activeWorkspaceId}
+        onSelectWorkspace={selectWorkspace}
+        onCreateWorkspace={handleCreateWorkspace}
+        onDeleteWorkspace={handleDeleteWorkspace}
+        onOpenMetadata={() => setIsMetadataOpen(true)}
+        onOpenGuide={() => setIsGuideOpen(true)}
+        onCopySummary={handleCopySummary}
         onExportJson={exportJson}
         onImportJson={handleImportJson}
         onExportCsv={exportCsv}
         onLoadDemo={() => {
           loadSampleDemo();
-          showToast('Loaded sample enterprise posture data across all 4 frameworks.');
+          showToast('Loaded sample enterprise posture data across all 10 frameworks.');
         }}
         onReset={() => {
-          if (window.confirm('Clear all assessment responses across all frameworks?')) {
+          if (window.confirm('Clear all assessment responses in this workspace?')) {
             resetAudit();
-            showToast('Assessment data cleared.');
+            showToast('Workspace responses cleared.');
           }
         }}
       />
@@ -120,7 +171,8 @@ export function App() {
         />
       </main>
 
-      <QuickStartModal isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} /><MetadataModal
+      <QuickStartModal isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} />
+      <MetadataModal
         isOpen={isMetadataOpen}
         metadata={state.metadata}
         onUpdate={updateMetadata}
@@ -131,5 +183,3 @@ export function App() {
 }
 
 export default App;
-
-
