@@ -31,7 +31,7 @@ interface HeaderBarProps {
   onReset: () => void;
 }
 
-const KOFI_URL = 'YOUR_REAL_LINK_HERE';
+const KOFI_URL = 'https://ko-fi.com/YOUR_USERNAME';
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   selectedFramework, onSelectFramework, crossWalkEnabled, onToggleCrossWalk,
