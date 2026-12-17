@@ -44,7 +44,7 @@ export function App() {
   };
 
   const handleCopySummary = async () => {
-    const text = `SecurScore Posture Report (${activeFramework.name} - ${selectedTier} Scope)` + "\nOrganization: ${state.metadata.organizationName}\nOverall Score: ${scoringSummary.overallScore}% (Grade ${scoringSummary.grade} - ${scoringSummary.maturityLabel})\nControls Implemented: ${scoringSummary.implementedCount}/${scoringSummary.applicableControls} | High/Critical Gaps: ${scoringSummary.criticalGapsCount}\nAssessed via https://securscore.netlify.app/`;
+    const text = "SecurScore Posture Report (" + activeFramework.name + " - " + selectedTier + " Scope)\nOrganization: " + state.metadata.organizationName + "\nOverall Score: " + scoringSummary.overallScore + "% (Grade " + scoringSummary.grade + " - " + scoringSummary.maturityLabel + ")\nControls Implemented: " + scoringSummary.implementedCount + "/" + scoringSummary.applicableControls + " | High/Critical Gaps: " + scoringSummary.criticalGapsCount + "\nAssessed via https://securscore.netlify.app/";
     try { await navigator.clipboard.writeText(text); showToast('Posture summary copied to clipboard!'); } catch { showToast('Could not copy summary.'); }
   };
 
