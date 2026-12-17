@@ -15,7 +15,7 @@ export interface DomainScanReport {
   checks: DomainCheckItem[];
 }
 
-async function queryDoh(name: string, type: string): Promise<any> {
+  const url = 'https://' + 'cloudflare-dns.com' + '/dns-query?name=' + encodeURIComponent(name) + '&type=' + encodeURIComponent(type);
   const url = `https://cloudflare-dns.com{encodeURIComponent(name)}&type=${encodeURIComponent(type)}`;
   const res = await fetch(url, {
     headers: { Accept: 'application/dns-json' },
