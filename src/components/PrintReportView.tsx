@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import {
   AuditMetadata, ControlAssessment, ControlItem, FrameworkDefinition, ScoringSummary,
 } from '../types/framework';
@@ -83,6 +83,9 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
           })}
         </tbody>
       </table>
+      <div className="border-t border-slate-300 pt-3 text-center text-[11px] text-slate-500">
+        Generated with <strong>SecurScore</strong> — Free, Privacy-First Cybersecurity Posture &amp; Compliance Scoring (https://securscore.netlify.app)
+      </div>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-export type FrameworkId = 'owasp-asvs' | 'cis-controls' | 'iso-27001' | 'nist-csf' | 'uk-cyber-essentials';
+export type FrameworkId = 'owasp-asvs' | 'cis-controls' | 'iso-27001' | 'nist-csf' | 'uk-cyber-essentials' | 'soc2' | 'pci-dss';
 
 export type ControlStatus =
   | 'unanswered'

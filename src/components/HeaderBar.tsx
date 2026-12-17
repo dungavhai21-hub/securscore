@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import {
   ShieldCheck, GitCompareArrows, Download, Upload, FileSpreadsheet,
-  Printer, Building2, Sparkles, RotateCcw, HelpCircle,
+  Printer, Building2, Sparkles, RotateCcw, HelpCircle, Share2,
 } from 'lucide-react';
 import { FRAMEWORK_LIST } from '../data/frameworks';
 import { AuditMetadata, FrameworkId } from '../types/framework';
@@ -12,7 +12,7 @@ interface HeaderBarProps {
   crossWalkEnabled: boolean;
   onToggleCrossWalk: (val: boolean) => void;
   metadata: AuditMetadata;
-  onOpenMetadata: () => void; onOpenGuide: () => void;
+  onOpenMetadata: () => void; onOpenGuide: () => void; onCopySummary: () => void;
   onExportJson: () => void;
   onImportJson: (file: File) => void;
   onExportCsv: () => void;
@@ -22,7 +22,7 @@ interface HeaderBarProps {
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   selectedFramework, onSelectFramework, crossWalkEnabled, onToggleCrossWalk,
-  metadata, onOpenMetadata, onOpenGuide, onExportJson, onImportJson, onExportCsv,
+  metadata, onOpenMetadata, onOpenGuide, onCopySummary, onExportJson, onImportJson, onExportCsv,
   onLoadDemo, onReset,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -105,7 +105,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             Demo Data
           </button>
 
-          <button
+          <button type="button" onClick={onCopySummary} title="Copy formatted posture summary to share in Slack, Teams, or email" className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"><Share2 className="h-3.5 w-3.5 text-indigo-600" />Share Score</button><button
             type="button"
             onClick={onExportJson}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"

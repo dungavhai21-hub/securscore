@@ -43,6 +43,11 @@ export function App() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
+  const handleCopySummary = async () => {
+    const text = `SecurScore Posture Report (${activeFramework.name} - ${selectedTier} Scope)` + "\nOrganization: ${state.metadata.organizationName}\nOverall Score: ${scoringSummary.overallScore}% (Grade ${scoringSummary.grade} - ${scoringSummary.maturityLabel})\nControls Implemented: ${scoringSummary.implementedCount}/${scoringSummary.applicableControls} | High/Critical Gaps: ${scoringSummary.criticalGapsCount}\nAssessed via https://securscore.netlify.app/`;
+    try { await navigator.clipboard.writeText(text); showToast('Posture summary copied to clipboard!'); } catch { showToast('Could not copy summary.'); }
+  };
+
   const handleImportJson = async (file: File) => {
     try {
       await importJson(file);
@@ -67,7 +72,7 @@ export function App() {
         crossWalkEnabled={state.crossWalkEnabled}
         onToggleCrossWalk={setCrossWalkEnabled}
         metadata={state.metadata}
-        onOpenMetadata={() => setIsMetadataOpen(true)} onOpenGuide={() => setIsGuideOpen(true)}
+        onOpenMetadata={() => setIsMetadataOpen(true)} onOpenGuide={() => setIsGuideOpen(true)} onCopySummary={handleCopySummary}
         onExportJson={exportJson}
         onImportJson={handleImportJson}
         onExportCsv={exportCsv}
