@@ -87,7 +87,7 @@ export function App() {
 
   const handleDeleteWorkspace = () => {
     if (window.confirm('Delete workspace "' + state.metadata.organizationName + '"? This cannot be undone.')) {
-      deleteWorkspace();
+      deleteWorkspace(activeWorkspaceId);
       showToast('Workspace deleted.');
     }
   };

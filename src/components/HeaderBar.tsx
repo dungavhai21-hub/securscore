@@ -29,6 +29,8 @@ interface HeaderBarProps {
   onReset: () => void;
 }
 
+const KOFI_URL = 'https://' + 'ko-fi.com' + '/securscore';
+
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   selectedFramework, onSelectFramework, crossWalkEnabled, onToggleCrossWalk,
   metadata, workspaces, activeWorkspaceId, onSelectWorkspace, onCreateWorkspace,
@@ -85,7 +87,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             type="button"
             onClick={() => onToggleCrossWalk(!crossWalkEnabled)}
             title="Automatically sync overlapping controls across all 10 standards"
-            className={inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition }
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+              crossWalkEnabled
+                ? 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/30'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
           >
             <GitCompareArrows className="h-3.5 w-3.5" />
             Cross-Walk: {crossWalkEnabled ? 'ON' : 'OFF'}
@@ -93,7 +99,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* Multi-Workspace / Client Switcher */}
           <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
             <select
               aria-label="Active Workspace"
@@ -146,7 +151,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </button>
 
           <a
-            href="https://ko-fi.com/securscore"
+            href={KOFI_URL}
             target="_blank"
             rel="noopener noreferrer"
             title="Support free, privacy-first security tools"
