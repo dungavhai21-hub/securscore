@@ -87,7 +87,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <a href="https://ko-fi.com" target="_blank" rel="noopener noreferrer" title="Support free, privacy-first security tools" className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"><Heart className="h-3.5 w-3.5 text-rose-600" />Support</a><button type="button" onClick={onOpenGuide} className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"><HelpCircle className="h-3.5 w-3.5" />Guide</button><button
+          <a href="https://ko-fi.com/securscore" target="_blank" rel="noopener noreferrer" title="Support free, privacy-first security tools" className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"><Heart className="h-3.5 w-3.5 text-rose-600" />Support</a><button type="button" onClick={onOpenGuide} className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"><HelpCircle className="h-3.5 w-3.5" />Guide</button><button
             type="button"
             onClick={onOpenMetadata}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
