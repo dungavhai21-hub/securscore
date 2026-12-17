@@ -1,0 +1,128 @@
+import { useMemo, useState, useEffect } from 'react';
+import { FRAMEWORKS } from './data/frameworks';
+import { useAuditStore } from './store/useAuditStore';
+import { calculateFrameworkScore } from './utils/scoringEngine';
+import { HeaderBar } from './components/HeaderBar';
+import { ExecutiveDashboard } from './components/ExecutiveDashboard';
+import { ControlMatrix } from './components/ControlMatrix';
+import { MetadataModal } from './components/MetadataModal';
+import { QuickStartModal } from './components/QuickStartModal';
+import { PrintReportView } from './components/PrintReportView';
+
+export function App() {
+  const {
+    state, setSelectedFramework, setCrossWalkEnabled, updateMetadata,
+    updateControl, loadSampleDemo, resetAudit, exportJson, importJson, exportCsv,
+  } = useAuditStore();
+
+  const [selectedTier, setSelectedTier] = useState<string>('All');
+  const [isMetadataOpen, setIsMetadataOpen] = useState(false); const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [highlightedControlId, setHighlightedControlId] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const activeFramework = FRAMEWORKS[state.selectedFramework];
+
+  useEffect(() => {
+    setSelectedTier('All');
+  }, [state.selectedFramework]);
+
+  const scopedControls = useMemo(() => {
+    if (selectedTier === 'All') return activeFramework.controls;
+    return activeFramework.controls.filter((c) => c.tier === selectedTier);
+  }, [activeFramework, selectedTier]);
+
+  const scoringSummary = useMemo(
+    () => calculateFrameworkScore(scopedControls, state.assessments),
+    [scopedControls, state.assessments]
+  );
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const handleImportJson = async (file: File) => {
+    try {
+      await importJson(file);
+      showToast('Assessment JSON imported successfully.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to import JSON file.');
+    }
+  };
+
+  const handleJumpToControl = (controlId: string) => {
+    setHighlightedControlId(controlId);
+    const el = document.getElementById(`control-${controlId}`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => setHighlightedControlId(null), 3000);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <HeaderBar
+        selectedFramework={state.selectedFramework}
+        onSelectFramework={setSelectedFramework}
+        crossWalkEnabled={state.crossWalkEnabled}
+        onToggleCrossWalk={setCrossWalkEnabled}
+        metadata={state.metadata}
+        onOpenMetadata={() => setIsMetadataOpen(true)} onOpenGuide={() => setIsGuideOpen(true)}
+        onExportJson={exportJson}
+        onImportJson={handleImportJson}
+        onExportCsv={exportCsv}
+        onLoadDemo={() => {
+          loadSampleDemo();
+          showToast('Loaded sample enterprise posture data across all 4 frameworks.');
+        }}
+        onReset={() => {
+          if (window.confirm('Clear all assessment responses across all frameworks?')) {
+            resetAudit();
+            showToast('Assessment data cleared.');
+          }
+        }}
+      />
+
+      {toastMessage && (
+        <div className="no-print fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
+          {toastMessage}
+        </div>
+      )}
+
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+        <ExecutiveDashboard
+          framework={activeFramework}
+          summary={scoringSummary}
+          onJumpToControl={handleJumpToControl}
+        />
+
+        <ControlMatrix
+          framework={activeFramework}
+          selectedTier={selectedTier}
+          onSelectTier={setSelectedTier}
+          assessments={state.assessments}
+          onUpdateControl={updateControl}
+          highlightedControlId={highlightedControlId}
+        />
+
+        <PrintReportView
+          framework={activeFramework}
+          selectedTier={selectedTier}
+          controls={scopedControls}
+          metadata={state.metadata}
+          summary={scoringSummary}
+          assessments={state.assessments}
+        />
+      </main>
+
+      <QuickStartModal isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} /><MetadataModal
+        isOpen={isMetadataOpen}
+        metadata={state.metadata}
+        onUpdate={updateMetadata}
+        onClose={() => setIsMetadataOpen(false)}
+      />
+    </div>
+  );
+}
+
+export default App;
+
+
