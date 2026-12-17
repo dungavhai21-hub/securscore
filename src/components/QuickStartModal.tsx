@@ -1,10 +1,12 @@
 import React from 'react';
-import { X, Building2, SlidersHorizontal, CheckSquare, FileDown } from 'lucide-react';
+import { X, Building2, SlidersHorizontal, CheckSquare, FileDown, Heart } from 'lucide-react';
 
 interface QuickStartModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
+
+const SUPPORT_URL = 'https://paypal.me/dungavhai';
 
 export const QuickStartModal: React.FC<QuickStartModalProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
@@ -18,7 +20,7 @@ export const QuickStartModal: React.FC<QuickStartModalProps> = ({ isOpen, onClos
     {
       icon: SlidersHorizontal,
       title: '2. Select a Framework & Enable Cross-Walk',
-      desc: 'Choose NIST CSF 2.0, CIS Controls v8, ISO 27001, OWASP ASVS, or UK Cyber Essentials. Keep Cross-Walk ON to sync overlapping controls automatically.',
+      desc: 'Choose from 10 standards (NIST CSF 2.0, CIS Controls v8, ISO 27001, OWASP ASVS, UK Cyber Essentials, SOC 2, PCI-DSS, GDPR, NIS2, or HIPAA). Keep Cross-Walk ON to sync overlapping controls automatically.',
     },
     {
       icon: CheckSquare,
@@ -28,7 +30,7 @@ export const QuickStartModal: React.FC<QuickStartModalProps> = ({ isOpen, onClos
     {
       icon: FileDown,
       title: '4. Export JSON Backup, CSV, or PDF Report',
-      desc: 'All data stays 100% locally in your browser (zero server uploads). Download JSON to share with teammates or click PDF Report for board-ready output.',
+      desc: 'All data stays 100% locally in your browser (zero server uploads). Download JSON to share with teammates or click PDF for board-ready output.',
     },
   ];
 
@@ -66,7 +68,19 @@ export const QuickStartModal: React.FC<QuickStartModalProps> = ({ isOpen, onClos
           })}
         </div>
 
-        <div className="mt-6 flex justify-end">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <a
+            href={SUPPORT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-rose-700"
+          >
+            <Heart className="h-3.5 w-3.5 text-rose-500" />
+            <span>
+              Finding SecurScore useful? <strong className="font-semibold text-rose-700 underline decoration-rose-300 underline-offset-2">Support free development</strong>
+            </span>
+          </a>
+
           <button
             type="button"
             onClick={onClose}
