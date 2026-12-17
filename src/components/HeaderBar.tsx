@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import {
   ShieldCheck, GitCompareArrows, Download, Upload, FileSpreadsheet,
   Printer, Building2, Sparkles, RotateCcw, HelpCircle, Share2, Heart,
-  FolderPlus, Copy, Trash2,
+  FolderPlus, Copy, Trash2, Globe,
 } from 'lucide-react';
 import { FRAMEWORK_LIST } from '../data/frameworks';
 import { AuditMetadata, FrameworkId } from '../types/framework';
@@ -20,7 +20,7 @@ interface HeaderBarProps {
   onCreateWorkspace: (clone: boolean) => void;
   onDeleteWorkspace: () => void;
   onOpenMetadata: () => void;
-  onOpenGuide: () => void;
+  onOpenGuide: () => void; onOpenScanner: () => void;
   onCopySummary: () => void;
   onExportJson: () => void;
   onImportJson: (file: File) => void;
@@ -34,7 +34,7 @@ const KOFI_URL = 'https://' + 'ko-fi.com' + '/securscore';
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   selectedFramework, onSelectFramework, crossWalkEnabled, onToggleCrossWalk,
   metadata, workspaces, activeWorkspaceId, onSelectWorkspace, onCreateWorkspace,
-  onDeleteWorkspace, onOpenMetadata, onOpenGuide, onCopySummary,
+  onDeleteWorkspace, onOpenMetadata, onOpenGuide, onOpenScanner, onCopySummary,
   onExportJson, onImportJson, onExportCsv, onLoadDemo, onReset,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -161,7 +161,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             Support
           </a>
 
-          <button
+          <button type="button" onClick={onOpenScanner} title="Run live DNS, SPF, DMARC & CAA posture scan on any domain" className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"><Globe className="h-3.5 w-3.5 text-emerald-600" />Domain Scan</button><button
             type="button"
             onClick={onOpenGuide}
             className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"

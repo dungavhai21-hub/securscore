@@ -7,6 +7,8 @@ import { ExecutiveDashboard } from './components/ExecutiveDashboard';
 import { ControlMatrix } from './components/ControlMatrix';
 import { MetadataModal } from './components/MetadataModal';
 import { QuickStartModal } from './components/QuickStartModal';
+import { DomainScannerModal } from './components/DomainScannerModal';
+import { DomainScanReport } from './utils/domainScanner';
 import { PrintReportView } from './components/PrintReportView';
 
 export function App() {
@@ -30,7 +32,7 @@ export function App() {
 
   const [selectedTier, setSelectedTier] = useState<string>('All');
   const [isMetadataOpen, setIsMetadataOpen] = useState(false);
-  const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false); const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [highlightedControlId, setHighlightedControlId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -57,6 +59,16 @@ export function App() {
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const handleApplyScanFindings = (report: DomainScanReport) => {
+    for (const check of report.checks) {
+      const status = check.grade === 'Pass' ? 'implemented' : check.grade === 'Warn' ? 'partial' : 'not_implemented';
+      for (const ctrlId of check.mappedControlIds) {
+        updateControl(ctrlId, { status, notes: '[Domain Scan: ' + report.domain + '] ' + check.detail });
+      }
+    }
+    showToast('Applied ' + report.domain + ' scan findings across matching controls!');
   };
 
   const handleCopySummary = async () => {
@@ -122,7 +134,7 @@ export function App() {
         onCreateWorkspace={handleCreateWorkspace}
         onDeleteWorkspace={handleDeleteWorkspace}
         onOpenMetadata={() => setIsMetadataOpen(true)}
-        onOpenGuide={() => setIsGuideOpen(true)}
+        onOpenGuide={() => setIsGuideOpen(true)} onOpenScanner={() => setIsScannerOpen(true)}
         onCopySummary={handleCopySummary}
         onExportJson={exportJson}
         onImportJson={handleImportJson}
@@ -171,7 +183,7 @@ export function App() {
         />
       </main>
 
-      <QuickStartModal isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} />
+      <DomainScannerModal isOpen={isScannerOpen} onClose={() => setIsScannerOpen(false)} onApplyFindings={handleApplyScanFindings} /><QuickStartModal isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} />
       <MetadataModal
         isOpen={isMetadataOpen}
         metadata={state.metadata}
