@@ -22,6 +22,8 @@ export function App() {
 
   const activeFramework = FRAMEWORKS[state.selectedFramework];
 
+  useEffect(() => { document.title = ` Security Posture & Compliance Checklist | SecurScore`; }, [activeFramework]);
+
   useEffect(() => {
     setSelectedTier('All');
   }, [state.selectedFramework]);
